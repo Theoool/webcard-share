@@ -3,13 +3,13 @@
 
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSession } from "next-auth/react";
+
 import { motion } from "framer-motion";
 import { User, Clock, Zap, Settings as SettingsIcon } from "lucide-react";
 import { AccountSettings } from "@/components/settings/account-settings";
 import { LinkSettings } from "@/components/settings/link-settings";
 import { AiSettings } from "@/components/settings/ai-settings";
-import { toast } from "@/hooks/use-toast";
+
 import useSettingsModleStore from "@/Store/counter-store";
 
 
@@ -17,34 +17,24 @@ import useSettingsModleStore from "@/Store/counter-store";
 
 
 export default function Settings() {
-  const { data: session } = useSession();
+
   const [activeTab, setActiveTab] = useState("account");
   const [isAiEnabled, setIsAiEnabled] = useState(false);
   const [autoCleanEnabled, setAutoCleanEnabled] = useState(false);
-  const [expirationEnabled, setExpirationEnabled] = useState(false);
-  const [cleanInterval, setCleanInterval] = useState("30");
-  const [avatarUrl, setAvatarUrl] = useState("");
+ 
   const [aiProvider, setAiProvider] = useState("openai");
   const [apiKey, setApiKey] = useState("");
   const [chatModel, setChatModel] = useState("");
-  const [embeddingModel, setEmbeddingModel] = useState("text-embedding-ada-002");
-  const [customBaseUrl, setCustomBaseUrl] = useState("");
-  const [selectedFolders, setSelectedFolders] = useState([]);
+const [customBaseUrl, setCustomBaseUrl] = useState("");
+ 
   const [showApiKeyAlert, setShowApiKeyAlert] = useState(false);
   
   const { model, apikey, BaseURl, setModel, setApikey:SETAPI, setBaseURl, resetSettings } = useSettingsModleStore();
 
-  // 在组件挂载后从 store 加载设置
   useEffect(() => {
-  
-console.log(model, apikey, BaseURl,"-------");
 
-
-    
-   
-    
     if (BaseURl) {
-      // 根据 BaseURl 判断当前提供商
+     
       for (const [provider, url] of Object.entries(BaseURl)) {
         if (BaseURl === url) {
           setAiProvider(provider);
@@ -61,50 +51,16 @@ console.log(model, apikey, BaseURl,"-------");
     
     if (apikey) {
       SETAPI(apikey);
-      console.log(apikey);
+     
       
       setApiKey(apikey);
       
       setIsAiEnabled(true);
     }
-    console.log('Current State:', { model, apikey, BaseURl });
+ 
   }, [model, apikey, BaseURl]);
 
-  const handleSaveProfile = () => {
-    toast({
-      title: "个人信息已更新",
-      description: "你的个人资料已成功保存",
-    });
-  };
 
-  const handleSaveAiSettings = () => {
-    if (isAiEnabled && !apiKey) {
-      setShowApiKeyAlert(true);
-      return;
-    }
-    
-    // 设置模型
-    setModel(chatModel);
-    
-    // 设置 API Key
-    SETAPI(apiKey);
-    
-    // 设置基础 URL
-    // const baseUrl = aiProvider === 'custom' ? customBaseUrl : baseURLMap[aiProvider];
-    // setBaseURl(baseUrl);
-    
-    toast({
-      title: "AI 设置已更新",
-      description: isAiEnabled ? "AI 功能已启用" : "AI 功能已禁用",
-    });
-  };
-
-  const handleSaveLinkSettings = () => {
-    toast({
-      title: "链接管理设置已更新",
-      description: autoCleanEnabled ? "自动清理功能已启用" : "自动清理功能已禁用",
-    });
-  };
 
   return (
     <div className="container mx-auto py-10 max-w-4xl px-4">

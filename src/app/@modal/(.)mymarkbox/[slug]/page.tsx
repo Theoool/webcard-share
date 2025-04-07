@@ -58,7 +58,7 @@ function ModalContent() {
   // 处理跳转到收藏夹页面
   const handleFavoriteClick = () => {
     if (meta?.UserFavorite) {
-      // console.log(meta.UserFavorite.id);
+      
       window.location.href = `/markboxs/${meta.UserFavorite.id}`;
       
     }

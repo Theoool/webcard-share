@@ -17,7 +17,7 @@ const logout = async (session) => {
     await signOut({ redirect: true });
     window.location.href='/';
   } catch (error) {
-    console.log(error);
+    return error
   }
 };
 

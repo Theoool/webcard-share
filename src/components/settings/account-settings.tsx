@@ -27,7 +27,7 @@ const handleSaveProfile = async () => {
       session: session?.accessToken
     })
 
-    console.log(User);
+    //console.log(User);
 
     if ((await User).success === false) {
       toast({

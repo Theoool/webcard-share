@@ -193,7 +193,7 @@ function MarkboxsForm({ className }: React.ComponentProps<"form">) {
     }
   
     setFrom({...Form})
-    console.log(Form);
+   
     
   }
 
@@ -296,7 +296,7 @@ function CardForm({ className }: React.ComponentProps<"form">) {
    
     
     try {
-      console.log("你好");
+  
       await addCard(Form, session?.accessToken);
       toast({
         title: '添加成功',

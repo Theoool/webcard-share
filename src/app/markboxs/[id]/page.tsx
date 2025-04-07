@@ -56,7 +56,7 @@ export default function Page() {
       },
       // body: JSON.stringify(meta),
     });
-    console.log(data);
+  
     
     if (!data.ok) { 
       toast({
@@ -109,13 +109,13 @@ export default function Page() {
       
       // 监听进度更新
       socket.on('progress', (data) => {
-        console.log(data);
+       
         
         if (data.status === 'processing') {
           setProgress(data.progress);
          
         } else if (data.status === 'completed') {
-          console.log(data);
+         
           setTimeout(() => {
             setAnalyzing(false);
            
@@ -124,7 +124,7 @@ export default function Page() {
               const failedUrls = data.results
                 .filter(result => result.success === false)
                 .map(result => result.url);
-              console.log(failedUrls);
+             
               if (failedUrls.length > 0) {
                 const cardsToDelete = cards.filter(card => 
                   failedUrls.includes(card.url)||card.title===""
@@ -348,9 +348,8 @@ if (data) {
                  onImportSuccess={async (items) => {
                    if (items && items.length > 0) {
                      const newCards = items.map(item => item.url);
-                     const res = await SaveCards( newCards, session?.accessToken,router!.id)
-                    console.log(res);
-                    
+                    await SaveCards( newCards, session?.accessToken,router!.id)
+                  
                    }
                  }} 
                  

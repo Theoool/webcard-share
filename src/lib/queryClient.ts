@@ -27,7 +27,7 @@ export const queryClient = new QueryClient({
         return await fetchApi(url);
        }else{
         const session = await import('next-auth/react').then((mod) => mod.getSession());
-       console.log(session);
+       //console.log(session);
        
         if (!session) throw new Error('Unauthorized');
         const token = session.accessToken;
@@ -67,7 +67,7 @@ export const queryClient = new QueryClient({
             } catch (refreshError) {
               processQueue(refreshError);
               isRefreshing = false;
-              console.log("刷新失败，登出用户");
+              //console.log("刷新失败，登出用户");
               signOut(); // 刷新失败，登出用户
               throw refreshError;
             }

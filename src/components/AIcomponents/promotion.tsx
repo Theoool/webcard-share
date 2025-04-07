@@ -35,7 +35,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
         }
         
         const res = await response.json();
-        console.log('API Response:', res); // 添加详细日志
+        //console.log('API Response:', res); // 添加详细日志
         
         if (!res.data) {
           throw new Error('返回数据格式错误');
@@ -43,7 +43,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
   
         // 确保解构赋值正确
         const { url: link, alt } = res.data;
-        console.log('Extracted data:', { link, alt }); // 添加数据检查日志
+        //console.log('Extracted data:', { link, alt }); // 添加数据检查日志
   
         // 确保数据存在再更新状态
         if (link) {
@@ -51,7 +51,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
             url: link,
             alt: alt || ''
           });
-          console.log('State updated:', { url: link, alt }); // 添加状态更新日志
+          //console.log('State updated:', { url: link, alt }); // 添加状态更新日志
         } else {
           throw new Error('图片链接不存在');
         }

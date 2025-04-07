@@ -52,12 +52,12 @@ const SeoParser = ({ url }: SeoParserProps) => {
         while (true) {
           const { done, value } = await reader.read();
           if (done) {
-            console.log("流读取完成");
+            //console.log("流读取完成");
             break;
           }
 
           const chunk = decoder.decode(value, { stream: true });
-          console.log("收到数据块:", chunk);
+          //console.log("收到数据块:", chunk);
 
           // 使用 startTransition 加数据
           startTransition(() => {

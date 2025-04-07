@@ -21,7 +21,7 @@ export function ComboboxDemo({ title, ID, Clickfunction = (id) => {} }) {
   const { data, error, isLoading } = useQuery<any>({
     queryKey: ["/UserFavorites/GetAllFavoriteId"],
     onSuccess(data) {
-      console.log("This is data", data);
+     
       if (!data?.data) return; // 数据为空时直接返回
       
       if (ID === '') {
@@ -79,8 +79,7 @@ export function ComboboxDemo({ title, ID, Clickfunction = (id) => {} }) {
                   value={framework.title}
 
                   onSelect={(currentValue) => {
-                    console.log("currentValue", currentValue);
-                    
+                 
                     setValue(currentValue === value ? "" : currentValue);
                     Clickfunction(framework.id);
                     setOpen(false);

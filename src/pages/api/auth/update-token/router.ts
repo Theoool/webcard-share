@@ -9,7 +9,7 @@ export default async function POST(req: any) {
   const { accessToken } = await req.json();
   session.accessToken = accessToken; // 更新 session
 
-  console.log("更新成功");
+  //console.log("更新成功");
    
    throw { message: 'Token updated' };
 }

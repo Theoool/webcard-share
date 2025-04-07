@@ -24,7 +24,7 @@ export default async function GET(req:NextApiRequest,res:NextApiResponse) {
   
 
    if (data) {
-    console.log(data);
+    //console.log(data);
     data.card.forEach((post) => {
       feed.item({
         title: post.title, // 文章名

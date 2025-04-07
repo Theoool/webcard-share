@@ -21,8 +21,8 @@ const SeoParser = ({ url }: SeoParserProps) => {
   const { model, apikey, BaseURl} = useSettingsModleStore();
  
   useEffect(() => {
-    console.log("prevUrlRef.current:", prevUrlRef.current);
-    console.log("prevUrlRef.url:", url);
+    //console.log("prevUrlRef.current:", prevUrlRef.current);
+    //console.log("prevUrlRef.url:", url);
     
     if (!url || url === prevUrlRef.current) return;
     prevUrlRef.current = url;
@@ -58,7 +58,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
   
         // 确保解构赋值正确
         const { url: link, alt } = res.data;
-        console.log('Extracted data:', { link, alt }); // 添加数据检查日志
+        //console.log('Extracted data:', { link, alt }); // 添加数据检查日志
   
         // 确保数据存在再更新状态
         if (link) {
@@ -66,7 +66,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
             url: link,
             alt: alt || ''
           });
-          console.log('State updated:', { url: link, alt }); // 添加状态更新日志
+          //console.log('State updated:', { url: link, alt }); // 添加状态更新日志
         } else {
           throw new Error('图片链接不存在');
         }

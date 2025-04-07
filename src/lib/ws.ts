@@ -13,7 +13,7 @@ const connectWebSocket = (): Socket => {
   });
   // 连接建立后的处理
   socket.on('connect', () => {
-    console.log('WebSocket连接已建立');
+    //console.log('WebSocket连接已建立');
   });
 
   // 连接错误处理
@@ -23,7 +23,7 @@ const connectWebSocket = (): Socket => {
 
   // 连接关闭处理
   socket.on('disconnect', () => {
-    console.log('WebSocket连接已关闭，5秒后尝试重连...');
+    //console.log('WebSocket连接已关闭，5秒后尝试重连...');
     setTimeout(() => {
       socket.connect();
     }, 5000);
@@ -31,18 +31,18 @@ const connectWebSocket = (): Socket => {
 
   // 监听服务器消息
   socket.on("progress", (data) => {
-    console.log(data);
+    //console.log(data);
     
   try {
       // 处理连接状态消息
       if (data.type === 'connection_status') {
-        console.log('连接状态:', data.status);
+        //console.log('连接状态:', data.status);
         return;
       }
       
       // 处理进度更新消息
       if (data.status === 'processing') {
-        console.log('进度更新:', data);
+        //console.log('进度更新:', data);
         updateProgressBar(data.progress);
       }
     } catch (error) {
@@ -89,7 +89,7 @@ export async function submitUrls(urls: string[]) {
          socket.emit('bind-task', result.taskId);
        }
    
-    console.log('任务ID:', result.taskId);
+    //console.log('任务ID:', result.taskId);
     return result;
   } catch (error) {
     console.error('提交任务失败:', error);
@@ -123,7 +123,7 @@ export async function SaveCards(urls: string[],session,UserFavoriteId) {
          socket.emit('bind-task', result.taskId);
        }
    
-    console.log('任务ID:', result.taskId);
+    //console.log('任务ID:', result.taskId);
     return result;
   } catch (error) {
     console.error('提交任务失败:', error);
@@ -136,9 +136,9 @@ function updateProgressBar(progress: any) {
   // if (!progress) return;
   
   // 记录进度到控制台
-  console.log(`处理进度: ${progress.processed}/${progress.total}`);
-  console.log(`成功: ${progress.success} 失败: ${progress.failed}`);
-  console.log(`完成百分比: ${progress.percentage}%`);
+  //console.log(`处理进度: ${progress.processed}/${progress.total}`);
+  //console.log(`成功: ${progress.success} 失败: ${progress.failed}`);
+  //console.log(`完成百分比: ${progress.percentage}%`);
   
   // 触发自定义事件，让组件可以监听到进度更新
   if (typeof window !== 'undefined') {

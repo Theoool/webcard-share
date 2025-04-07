@@ -22,7 +22,7 @@ const getCardProps = async (url: string, {model,apikey,BaseURl}) => {
     }
     
     const jsonData = await response.json();
-    console.log('成功获取数据:', jsonData);
+    //console.log('成功获取数据:', jsonData);
     
     return {
       success: true,
@@ -59,7 +59,7 @@ const getNomCardProps = async (url: string, {model,apikey,BaseURl}) => {
     }
     
     const jsonData = await response.json();
-    console.log('成功获取数据:', jsonData);
+    //console.log('成功获取数据:', jsonData);
     
     return {
       success: true,
@@ -167,7 +167,7 @@ const SaveUsers=async ({user,session}) => {
       body: JSON.stringify(user),
     })
     const response= await res.json()
-    console.log(response);
+    //console.log(response);
     return response
   } catch (error) {
     return { 

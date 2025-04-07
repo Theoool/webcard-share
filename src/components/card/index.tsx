@@ -73,7 +73,7 @@ function cardReducer(state: CardState, action: CardAction): CardState {
     case 'ADD_TAG':
       // 确保标签不超过8个字符
       if (action.payload.length > 8) {
-        console.log("标签不能超过八个字");
+        //console.log("标签不能超过八个字");
         return state;
       }
       return { 

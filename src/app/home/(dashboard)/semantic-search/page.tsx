@@ -22,7 +22,7 @@ const fetchSearchResults = async (searchTerm) => {
   // 检查缓存中是否有结果
   const cacheKey = trimmedSearchTerm.toLowerCase().trim();
   if (searchCache.has(cacheKey)) {
-    console.log('使用缓存的搜索结果');
+    
     return searchCache.get(cacheKey);
   }
   

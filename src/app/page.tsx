@@ -7,7 +7,7 @@ import { DeviconNextjs, DeviconNestjs, LogosDockerIcon, LogosMicrosoftEdge } fro
 import ScrollText from "@/components/home/ScrolText";
 
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
+
 
 import SeoParser from "@/components/SeoParser";
 import Aicard from "@/components/AIcomponents/AIcard";
@@ -26,7 +26,7 @@ interface TipModel{
 export default function Home() {
   const [value,setvalue]=useState('')
   const [show,setshow]=useState(false)
-  const [progress, setProgress] = useState(0)
+ 
   const [Tip,changeTip]=useState<TipModel[]>([
     {
       text:"智能卡片",
@@ -100,8 +100,6 @@ useEffect(() => {
           <h1 className="text-4xl md:text-5xl font-light tracking-tight">
           <GradientText>OpenLink :</GradientText> <span className="block mb-4">智能书签管理与AI摘要工具
            </span>
-          
-
           </h1>
           <h2 className="text-2xl md:text-5xl font-light tracking-tight">
     <Link  href={'/home'}>       
@@ -118,10 +116,9 @@ useEffect(() => {
         <div className="relative max-w-2xl mx-auto">
           <Input 
             onKeyDown={async e=>{
-              console.log(e);
+             
               if ((e.code==='Enter'||e.key==='Enter')&&isURL(value)) { 
-              console.log(value);
-               
+             
              
               setTimeout(() => {
                 setshow(true)
@@ -156,9 +153,7 @@ useEffect(() => {
             })}
           </div>
         </div>
-        <div className="relative w-full max-w-2xl mx-auto">
-          <Progress value={progress} className="h-1 transition-all duration-500" />
-        </div>
+      
 
 
         </div>

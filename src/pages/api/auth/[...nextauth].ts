@@ -96,7 +96,7 @@ export  const authOptions: NextAuthOptions = {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 5000);
           
-          console.log(credentials);
+          //console.log(credentials);
           
           const loginRes = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/auth/login`, {
             method: 'POST',

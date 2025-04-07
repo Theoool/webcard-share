@@ -1,9 +1,18 @@
 /** @type {import('next').NextConfig} */
 
+import { webpack } from "webpack";
+
 const nextConfig = {
   experimental: {
     viewTransition: true,
   },
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.optimization.usedExports = true;
+    }
+    return config;
+  },
+ 
   
   async rewrites() {
     return [
@@ -41,7 +50,6 @@ const nextConfig = {
       }
     ],
   },
-  // Override the default webpack configuration
  
 }
 
