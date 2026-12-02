@@ -322,7 +322,7 @@ const Card: React.FC<{ cardData: CardData,AI?:boolean }> = ({ cardData,AI=open})
         tags: state.tags,
         content: state.text
       };
-   await addCard(cardToSave, session?.accessToken);
+   await addCard(cardToSave);
     
         toast({
           title: "添加卡片成功",

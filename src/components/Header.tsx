@@ -5,18 +5,7 @@ import  DarkModeBtn  from "@/components/dark";
 import { Avatar, AvatarFallback, AvatarImage } from "@radix-ui/react-avatar";
 
 import { useRouter } from "next/navigation";
-import { QueryClientProvider } from '../lib/QueryClientProvider';
-import {
-  Calculator,
-  Calendar,
-  CreditCard,
-  File,
-  List,
-  Settings,
-  Smile,
-  Tags,
-  User,
-} from "lucide-react"
+import { File, List } from "lucide-react"
  
 import {
   CommandDialog,
@@ -26,7 +15,6 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-  CommandShortcut,
 } from "@/components/ui/command"
 import React from "react";
 import { Button } from "./ui/button";
@@ -115,14 +103,9 @@ export function CommandDialogDemo() {
             {
               RouterList.map((item,index)=>(
               
-                <CommandItem key={index} onClick={()=>{
-                 setOpen(false)
-                router.push(item.href)
-                 
-                }} onSelect={(e)=>{
+                <CommandItem key={index} onSelect={()=>{
                   setOpen(false)
-                    router.push(item.href)
-                  
+                  router.push(item.href)
                 }}>
                   <File />
                   <span>{item.title}</span>

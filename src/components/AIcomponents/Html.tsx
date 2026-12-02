@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react';
+import { apiFetch } from "@/lib/api";
 import * as pdfjsLib from 'pdfjs-dist';
 import { GlobalWorkerOptions } from 'pdfjs-dist';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -170,7 +171,7 @@ export function UploadPage() {
         setMdContent(text);
       }
       
-      const response = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/search/cards/Htmlcode`, {
+      const response = await apiFetch(`/search/cards/Htmlcode`, {
         method: 'POST',
         mode: 'cors',
         headers: { 'Content-Type': 'application/json',
@@ -235,7 +236,7 @@ export function UploadPage() {
   
     try {
      
-      const response = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/search/cards/Htmlcode`, {
+      const response = await apiFetch(`/search/cards/Htmlcode`, {
         method: 'POST', // 必须指定请求方法
         headers: {   
           'x-ai-model': model,

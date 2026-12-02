@@ -1,4 +1,5 @@
 import { io, Socket } from "socket.io-client";
+import { apiFetch } from "@/lib/api";
 
 const clientId = Date.now().toString(); // 生成唯一客户端ID
 
@@ -7,9 +8,10 @@ const connectWebSocket = (): Socket => {
   const socket = io(process.env.NEXT_PUBLIC_NESTJS_API_URL, {
     path: "/ws",
     transports: ['websocket'],
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 3000
+    // socket.io 自带重连，不要再手动 connect，否则会建立重复连接
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 3000
   });
   // 连接建立后的处理
   socket.on('connect', () => {
@@ -19,14 +21,6 @@ const connectWebSocket = (): Socket => {
   // 连接错误处理
   socket.on('error', (error) => {
     console.error('WebSocket连接错误:', error);
-  });
-
-  // 连接关闭处理
-  socket.on('disconnect', () => {
-    //console.log('WebSocket连接已关闭，5秒后尝试重连...');
-    setTimeout(() => {
-      socket.connect();
-    }, 5000);
   });
 
   // 监听服务器消息
@@ -71,7 +65,7 @@ export async function submitUrls(urls: string[]) {
     getSocket();
   }
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/url-check?clientId=${clientId}`, {
+    const response = await apiFetch(`/url-check?clientId=${clientId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ urls })
@@ -81,14 +75,8 @@ export async function submitUrls(urls: string[]) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     const result = await response.json();
-    if (typeof window !== 'undefined') {
-         (window as any).currentTaskId = result.taskId;
-       }
-       // 使用Socket.io的方式发送绑定消息
-       if (socket && socket.connected) {
-         socket.emit('bind-task', result.taskId);
-       }
-   
+    bindTask(result.taskId);
+
     //console.log('任务ID:', result.taskId);
     return result;
   } catch (error) {
@@ -96,18 +84,26 @@ export async function submitUrls(urls: string[]) {
     throw error;
   }
 }
+
+/** socket 未连接时先等待连接，否则 bind-task 消息会丢失，收不到后续进度 */
+function bindTask(taskId: string) {
+  if (!socket) return;
+  if (socket.connected) {
+    socket.emit('bind-task', taskId);
+  } else {
+    socket.once('connect', () => socket?.emit('bind-task', taskId));
+  }
+}
 // 批量保存卡片
-export async function SaveCards(urls: string[],session,UserFavoriteId) {
+export async function SaveCards(urls: string[],UserFavoriteId: string) {
   // 确保在客户端环境中初始化socket
   if (typeof window !== 'undefined') {
     getSocket();
   }
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card/SaveCardsAsync`, {
+    const response = await apiFetch(`/cards/SaveCardsAsync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session}`,
-       },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url:urls,UserFavoriteId })
     });
   
@@ -115,14 +111,8 @@ export async function SaveCards(urls: string[],session,UserFavoriteId) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     const result = await response.json();
-    if (typeof window !== 'undefined') {
-         (window as any).currentTaskId = result.taskId;
-       }
-       // 使用Socket.io的方式发送绑定消息
-       if (socket && socket.connected) {
-         socket.emit('bind-task', result.taskId);
-       }
-   
+    bindTask(result.taskId);
+
     //console.log('任务ID:', result.taskId);
     return result;
   } catch (error) {

@@ -1,6 +1,7 @@
-import {UploadPage} from '@/components/AIcomponents/Html'
+import UploadPageLazy from '@/components/AIcomponents/UploadPageLazy'
+
 export default function page(){
   return <div>
-    <UploadPage></UploadPage>
+    <UploadPageLazy></UploadPageLazy>
   </div>
 }

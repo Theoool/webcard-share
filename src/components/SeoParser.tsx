@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, startTransition, useEffect, useRef } from "react";
+import { useState, startTransition, useEffect, useRef, useCallback } from "react";
+import { apiFetch } from "@/lib/api";
 import { Skeleton } from "./ui/skeleton";
 import ReactMarkdown from "react-markdown";
 import { debounce } from "@/lib/utils";
@@ -18,18 +19,15 @@ const SeoParser = ({ url }: SeoParserProps) => {
   const { model, apikey, BaseURl} = useSettingsModleStore();
   const prevUrlRef = useRef<string>('');
   
-  useEffect(() => {
+  const fetchStream = useCallback(async () => {
+    if (!url) return;
     
-    if (!url || url === prevUrlRef.current) return;
-    prevUrlRef.current = url;
-    if (!url) return; // 如果没有 url，则不执行
-    const fetchStream = async () => {
-      setIsLoading(true); 
-      setData(""); 
-      setError(null); 
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_NESTJS_API_URL}/search/cards/parse-md?url=${encodeURIComponent(url)}`
+    setIsLoading(true); 
+    setData(""); 
+    setError(null);
+    try {
+        const response = await apiFetch(
+          `/search/cards/parse-md?url=${encodeURIComponent(url)}`
         ,{
           headers:{
             'x-ai-model':model,
@@ -67,21 +65,22 @@ const SeoParser = ({ url }: SeoParserProps) => {
       } catch (err) {
         console.error("流式读取错误:", err);
         setError((err as Error).message || "未知错误");
-      } finally {
-        setIsLoading(false); 
-      }
-    };
-
-    fetchStream();
-
-  }, [url]); 
+    } finally {
+      setIsLoading(false); 
+    }
+  }, [url, model, apikey, BaseURl]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    if (!url || url === prevUrlRef.current) return;
+    prevUrlRef.current = url;
+    fetchStream();
+  }, [url, fetchStream]); 
 
-    // 防抖滚动函数
-    const smoothScroll = debounce(() => {
+  const smoothScroll = useCallback(
+    debounce(() => {
+      const container = containerRef.current;
+      if (!container) return;
+      
       const targetScroll = container.scrollHeight - container.clientHeight;
       const currentScroll = container.scrollTop;
       const distance = targetScroll - currentScroll;
@@ -94,7 +93,13 @@ const SeoParser = ({ url }: SeoParserProps) => {
       if (distance < 50) {
         container.scrollTop = targetScroll;
       }
-    }, 100);
+    }, 100),
+    []
+  );
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
 
     // 实时跟踪内容高度变化
     const resizeObserver = new ResizeObserver(smoothScroll);
@@ -107,7 +112,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
       resizeObserver.disconnect();
       smoothScroll.cancel();
     };
-  }, [data]);
+  }, [data, smoothScroll]);
 
 
 

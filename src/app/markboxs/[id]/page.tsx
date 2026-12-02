@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Brain, LucideRss, Download, Loader2 } from "lucide-react";
 import BatchImportButton from "@/components/BatchImport";
 import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { BookMark } from "@/components/BookMark";
 import TooltipDemo from "@/components/TooltipDemo";
@@ -16,7 +16,32 @@ import { useSession } from "next-auth/react";
 import { submitUrls, getSocket,SaveCards } from "@/lib/ws";
 import { motion, AnimatePresence } from "framer-motion";
 import HeaderBox from '@/components/boxheader';
-import { log } from "node:console";
+import { apiFetch } from "@/lib/api";
+
+interface Card {
+  id: string;
+  title: string;
+  url: string;
+  content: string;
+  tags: string[];
+  image?: string;
+  UserFavoriteId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface UserFavorite {
+  id: string;
+  title: string;
+  name?: string;
+  isPublic: boolean;
+  primaryUser: {
+    email: string;
+    username?: string;
+    image?: string;
+  };
+  card: Card[];
+}
 
 
 
@@ -26,11 +51,11 @@ export default function Page() {
   const router = useParams()
   const route = useRouter()
 
-  const { data, error, isLoading } = useQuery<any>({
+  const { data, error, isLoading } = useQuery<UserFavorite>({
     queryKey: [`/UserFavorites/GetUserFavorite/${router?.id}`],
     staleTime: 5 * 60 * 1000,
   });
-  const [cards, setCards] = useState<any>([]);
+  const [cards, setCards] = useState<Card[]>([]);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState<{
@@ -39,7 +64,7 @@ export default function Page() {
     success: number;
     failed: number;
     percentage: number;
-    results?:any[]
+    results?: Array<{ url: string; success: boolean; }>
   } | null>(null);
 
   useEffect(() => {
@@ -47,28 +72,35 @@ export default function Page() {
       setCards(data.card);
     }
   }, [data]);
-  const handleDelete = async (id) => {
-    const data = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card/delete/${id}`, {
+
+  // 用 ref 保存最新的 cards，避免 socket 监听因 cards 变化反复重建
+  const cardsRef = useRef<Card[]>([]);
+  useEffect(() => {
+    cardsRef.current = cards;
+  }, [cards]);
+
+  const handleDelete = useCallback(async (id: string) => {
+    const res = await apiFetch(`/cards/delete/${id}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${session?.accessToken}`,
         'Content-Type': 'application/json',
       },
       // body: JSON.stringify(meta),
     });
-  
-    
-    if (!data.ok) { 
+
+    if (!res.ok) {
       toast({
-        title: data.statusText,
+        title: res.statusText,
         description: 'Something went wrong!',
       });
-      return true
+      return;
     }
-    setCards(cards.filter(card => card.id !== id));
-  };
-  const handleDeleteID = (id) => {
-    setCards(cards.filter(card => card.id !== id));
+    // 函数式更新，批量删除时不会互相覆盖
+    setCards(prev => prev.filter(card => card.id !== id));
+  }, []);
+
+  const handleDeleteID = (id: string) => {
+    setCards(prev => prev.filter(card => card.id !== id));
   };
   // 处理AI分析
   const handleAnalyze = async () => {
@@ -86,7 +118,7 @@ export default function Page() {
       // 提取所有URL
       const urls = cards.map(card => card.url);
       // 提交URL进行分析
-      const result = await submitUrls(urls);
+      await submitUrls(urls);
       toast({
         title: "分析已开始",
         description: `正在分析 ${urls.length} 个URL，请稍候...`,
@@ -104,98 +136,87 @@ export default function Page() {
   // 添加WebSocket监听
   useEffect(() => {
     // 确保在客户端环境中执行
-    if (typeof window !== 'undefined') {
-      const socket = getSocket();
-      
-      // 监听进度更新
-      socket.on('progress', (data) => {
-       
-        
-        if (data.status === 'processing') {
-          setProgress(data.progress);
-         
-        } else if (data.status === 'completed') {
-         
-          setTimeout(() => {
-            setAnalyzing(false);
-           
-            if (data.results) {
-              
-              const failedUrls = data.results
-                .filter(result => result.success === false)
-                .map(result => result.url);
-             
-              if (failedUrls.length > 0) {
-                const cardsToDelete = cards.filter(card => 
-                  failedUrls.includes(card.url)||card.title===""
-                ).map(card => card.id);
-                // 删除失败的卡片
-                if (cardsToDelete.length > 0) {
-                  cardsToDelete.forEach(id => handleDelete(id));
-                  toast({
-                    title: "已清理无效链接",
-                    description: `已从收藏夹中移除 ${cardsToDelete.length} 个无效链接`,
-                  });
-                  route.refresh()
-                }
-              }
-            }
-            setProgress(null);
-            toast({
-              title: "分析完成",
-              description: `成功分析 ${data.progress.success} 个URL`,
-            });
-            // window.location.reload()
-          }, 2000);
-          setAnalyzing(false);
-          setProgress(null);
+    if (typeof window === 'undefined') return;
+
+    const socket = getSocket();
+
+    const handleProgress = (data: any) => {
+      if (data.status === 'processing') {
+        setProgress(data.progress);
+        return;
+      }
+
+      if (data.status !== 'completed') return;
+
+      // 分析完成：清理无效链接
+      const failedUrls: string[] = (data.results ?? [])
+        .filter((result: { success: boolean }) => result.success === false)
+        .map((result: { url: string }) => result.url);
+
+      const cardsToDelete = cardsRef.current
+        .filter(card => failedUrls.includes(card.url) || card.title === '')
+        .map(card => card.id);
+
+      setAnalyzing(false);
+      setProgress(null);
+
+      if (cardsToDelete.length > 0) {
+        Promise.all(cardsToDelete.map(id => handleDelete(id))).then(() => {
           toast({
-            title: "分析完成",
-            description: `成功分析所有URL`,
+            title: '已清理无效链接',
+            description: `已从收藏夹中移除 ${cardsToDelete.length} 个无效链接`,
           });
-        }
+        });
+      }
+
+      toast({
+        title: '分析完成',
+        description: `成功分析 ${data.progress?.success ?? 0} 个URL`,
       });
-      
-      // 组件卸载时清理监听器
-      return () => {
-        socket.off('progress');
-      };
-    }
-  }, [cards,handleDelete,route]);
+    };
+
+    socket.on('progress', handleProgress);
+
+    // 组件卸载时只移除自己注册的监听器，不影响其它页面
+    return () => {
+      socket.off('progress', handleProgress);
+    };
+  }, [handleDelete]);
 
  
  
+  // 首屏加载骨架，避免 data 为空时页面整块空白
+  if (isLoading || (!data && !error)) {
+    return (
+      <div>
+        <HeaderBox bol={false} />
+        <div className="dark:text-white flex justify-center min-h-screen w-full">
+          <DetailSkeleton />
+        </div>
+      </div>
+    );
+  }
+
+  // 加载失败 / 收藏夹不存在
+  if (error || !data) {
+    return (
+      <div>
+        <HeaderBox bol={false} />
+        <div className="dark:text-white flex flex-col items-center justify-center min-h-[60vh] w-full gap-4 px-4">
+          <p className="text-[#8e8e93] dark:text-[#98989d]">收藏夹加载失败或不存在</p>
+          <Button variant="outline" onClick={() => route.refresh()}>重试</Button>
+        </div>
+      </div>
+    );
+  }
+
 if (data) {
   return (
     <div>
       <HeaderBox bol={session?.user?.email===data.primaryUser.email}></HeaderBox>
      <div className="dark:text-white flex justify-center min-h-screen w-full">
        {isLoading ? (
-         <motion.div 
-           initial={{ opacity: 0 }}
-           animate={{ opacity: 1 }}
-           exit={{ opacity: 0 }}
-           style={{ 'viewTransitionName': `${router!.id}` }} 
-           className="w-full max-w-[40rem] mt-8 gap-2 px-4 sm:px-6"
-         >
-           <div className="w-full cursor-pointer text-xl text-center mb-6">
-             <Skeleton className="w-36 h-8 mx-auto rounded-md"></Skeleton>
-           </div>
- 
-           <div className="flex justify-between items-center mb-8">
-             <div className="flex gap-2 items-center">
-               <Skeleton className="w-8 h-8 rounded-full"></Skeleton>
-               <Skeleton className="w-24 h-5 rounded-md"></Skeleton>
-             </div>
-             <Skeleton className="w-16 h-6 rounded-full"></Skeleton>
-           </div>
-           
-           <div className="space-y-4">
-             {[1, 2, 3].map((i) => (
-               <Skeleton key={i} className="w-full h-24 rounded-lg"></Skeleton>
-             ))}
-           </div>
-         </motion.div>
+         <DetailSkeleton />
        ) : (
          <motion.div 
            initial={{ opacity: 0, y: 10 }}
@@ -348,7 +369,7 @@ if (data) {
                  onImportSuccess={async (items) => {
                    if (items && items.length > 0) {
                      const newCards = items.map(item => item.url);
-                    await SaveCards( newCards, session?.accessToken,router!.id)
+                    await SaveCards( newCards, String(router!.id))
                   
                    }
                  }} 
@@ -408,3 +429,32 @@ if (data) {
  )
 }
  }
+
+function DetailSkeleton() {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="w-full max-w-[40rem] mt-8 gap-2 px-4 sm:px-6"
+    >
+      <div className="w-full cursor-pointer text-xl text-center mb-6">
+        <Skeleton className="w-36 h-8 mx-auto rounded-md" />
+      </div>
+
+      <div className="flex justify-between items-center mb-8">
+        <div className="flex gap-2 items-center">
+          <Skeleton className="w-8 h-8 rounded-full" />
+          <Skeleton className="w-24 h-5 rounded-md" />
+        </div>
+        <Skeleton className="w-16 h-6 rounded-full" />
+      </div>
+
+      <div className="space-y-4">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="w-full h-24 rounded-lg" />
+        ))}
+      </div>
+    </motion.div>
+  );
+}

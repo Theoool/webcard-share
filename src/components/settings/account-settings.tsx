@@ -24,7 +24,6 @@ const handleSaveProfile = async () => {
         username:name,
         image: avatarUrl
       },
-      session: session?.accessToken
     })
 
     //console.log(User);

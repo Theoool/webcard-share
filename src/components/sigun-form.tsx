@@ -1,5 +1,6 @@
 'use client'
 import { cn } from "@/lib/utils"
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,7 +32,7 @@ export function SignupForm({
   const SendEmail = async ({email}) => {
     try {
       setNetworkError(false)
-      const result = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/auth/send-verification`, {
+      const result = await apiFetch(`/auth/send-verification`, {
         method: 'POST',
         headers:{
           'Content-Type': 'application/json',
@@ -56,7 +57,7 @@ export function SignupForm({
   const verifyCode = async ({verificationCode}) => {
     try {
       setNetworkError(false)
-      const result = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/auth/verify/?code=${verificationCode}&email=${email}`, {
+      const result = await apiFetch(`/auth/verify/?code=${verificationCode}&email=${email}`, {
         method: 'POST',
         headers:{
           'Content-Type': 'application/json',
@@ -80,7 +81,7 @@ export function SignupForm({
   const Signup = async ({email, username, image}) => {
     try {
       setNetworkError(false)
-      const result = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/auth/signup`, {
+      const result = await apiFetch(`/auth/signup`, {
         method: 'POST',
         headers:{
           'Content-Type': 'application/json',

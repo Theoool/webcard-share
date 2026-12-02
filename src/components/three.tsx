@@ -1,7 +1,20 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useEffect } from "react";
+import { useEffect, useCallback, memo } from "react";
+
+interface TipModel {
+  text: string;
+  Open: boolean;
+  template: React.ReactNode;
+}
+
+interface FullscreenPanelProps {
+  isOpen: boolean;
+  onClose: () => void;
+  url: string;
+  data: TipModel[];
+}
 const containerVariants = {
   open: {
     opacity: 1,
@@ -34,12 +47,7 @@ const backdropVariants = {
   }
 };
 
-export function FullscreenPanel({ isOpen, onClose, url, data }: {
-  isOpen: boolean;
-  onClose: () => void;
-  url: string,
-  data: TipModel[]
-}) {
+export const FullscreenPanel = memo(({ isOpen, onClose, url, data }: FullscreenPanelProps) => {
   // 控制页面滚动
   useEffect(() => {
     if (isOpen) {
@@ -55,6 +63,11 @@ export function FullscreenPanel({ isOpen, onClose, url, data }: {
       document.body.style.overflow = '';
     };
   }, [isOpen]);
+
+  // 优化关闭函数
+  const handleClose = useCallback(() => {
+    onClose();
+  }, [onClose]);
   
   return (
     <AnimatePresence>
@@ -89,7 +102,7 @@ export function FullscreenPanel({ isOpen, onClose, url, data }: {
                   className="p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors duration-200"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={onClose}
+                  onClick={handleClose}
                 >
                   <X className="w-5 h-5" />
                 </motion.button>
@@ -138,4 +151,6 @@ export function FullscreenPanel({ isOpen, onClose, url, data }: {
       )}
     </AnimatePresence>
   );
-}
+});
+
+FullscreenPanel.displayName = 'FullscreenPanel';

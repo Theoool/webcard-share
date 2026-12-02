@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { apiFetch } from "@/lib/api";
 import { Skeleton } from "../ui/skeleton";
 
 import { toast } from "@/hooks/use-toast";
@@ -33,7 +34,7 @@ const SeoParser = ({ url }: SeoParserProps) => {
       setIsLoading(true);
       setError(null);
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/search/cards/Cover?url=${encodeURIComponent(url)}`,{
+        const response = await apiFetch(`/search/cards/Cover?url=${encodeURIComponent(url)}`,{
           headers:{
             'x-ai-model':model,
             'x-api-key':apikey,

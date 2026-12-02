@@ -7,9 +7,7 @@ import { QueryClientProvider } from '../lib/QueryClientProvider';
 import {CardProvider} from '@/contexts/card-context'
 import {ViewTransitions} from 'next-view-transitions'
 import "./globals.css";
-import { motion } from "framer-motion";
-import SplashCursor from "@/components/home/SplashCursor";
-import { Github, Twitter, X } from "lucide-react";
+import { Github, Twitter } from "lucide-react";
 
 
 // 1. 配置主字体
@@ -24,6 +22,8 @@ const inter =MA({
 
 
 export const metadata: Metadata = {
+  // 相对链接（canonical / rss）需要metadataBase才能解析成绝对地址
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.theooo.xyz'),
   title: "OpenLink",
   description: "OpenLink - 智能书签管理平台：集成AI摘要、SEO优化建议、智能标签和语义搜索，轻松导入收藏夹，打破信息茧房。让知识分享更简单，信息获取更高效。发现并连接有价值的网络资源。",
   icons: [ { url: '/Vector2.svg' },],
@@ -31,10 +31,22 @@ export const metadata: Metadata = {
   keywords:"AI摘要工具,SEO优化建议,智能书签系统,语义搜索技术,信息茧房解决方案,网络分享平台",
   alternates: {
     
-    canonical: 'https://www.theooo.xyz',
+    canonical: '/',
     types: {
-      'application/rss+xml': [{ url: 'feed.xml', title: 'RSS 订阅' }],
+      'application/rss+xml': [{ url: '/feed.xml', title: 'RSS 订阅' }],
     },
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'OpenLink',
+    title: 'OpenLink - 智能书签管理与 AI 摘要工具',
+    description: '一键提取网页精华，生成 AI 摘要、SEO 建议与智能标签，收藏夹可分类整理并一键分享。',
+    images: [{ url: '/THEO.png', width: 2794, height: 1580, alt: 'OpenLink' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'OpenLink - 智能书签管理与 AI 摘要工具',
+    images: ['/THEO.png'],
   },
 };
 
@@ -51,7 +63,7 @@ export default function RootLayout({
     <SessionWrapper>
     <ViewTransitions>
        
-        <html lang="en" className={`${inter.variable}`}  >
+        <html lang="zh-CN" className={`${inter.variable}`}  >
           <body className="bg-[#f5e5e0] font-wenkai  dark:bg-[#0a0a0a] flex flex-col">
             <Header></Header> 
             <main className="flex-2    w-full pt-14  min-h-screen">

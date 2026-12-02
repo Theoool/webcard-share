@@ -48,7 +48,11 @@ export default function Header({bol=true}:{bol?:boolean}){
 
       <Button className="text-xl text-textfirst "  variant={'link'}
       onClick={()=>{
-        pathname?.includes("/markboxs")?Router.back():Router.push('/markboxs')
+        if (pathname?.includes("/markboxs")) {
+          Router.back()
+        } else {
+          Router.push('/markboxs')
+        }
       }}
       style={{'viewTransitionName':`markboxs`}}
       >  收藏夹</Button>
@@ -227,7 +231,7 @@ function MarkboxsForm({ className }: React.ComponentProps<"form">) {
     </div>
      
       <Button className=" text-white dark:text-black"
-      onClick={()=>PostCreate(Form,session?.accessToken)}
+      onClick={()=>PostCreate(Form)}
       >Save changes</Button>
     </div>
   )
@@ -297,7 +301,7 @@ function CardForm({ className }: React.ComponentProps<"form">) {
     
     try {
   
-      await addCard(Form, session?.accessToken);
+      await addCard(Form);
       toast({
         title: '添加成功',
         // description:'创建卡片时发生错误',

@@ -1,14 +1,35 @@
 'use client'
-import { useInfiniteQuery,  } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { BookMark } from '@/components/BookMark';
 import { useInView } from 'react-intersection-observer';
-import { useEffect, useState, useRef, useCallback } from 'react';
-import { Search, ArrowUpCircle, RefreshCw } from 'lucide-react';
+import { useEffect, useState, useRef, useCallback, memo } from 'react';
+import { Search, ArrowUpCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { apiFetch } from "@/lib/api";
 
-export default function MyFavorites() {
-  const [page, setPage] = useState(1);
+// 类型定义
+interface CardMeta {
+  id: string;
+  title: string;
+  url: string;
+  content: string;
+  tags: string[];
+  image?: string;
+  UserFavoriteId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface PageData {
+  data: CardMeta[];
+  meta: {
+    hasMore: boolean;
+    page: number;
+  };
+}
+
+const MyFavorites = memo(() => {
   const pageSize = 12;
   const { ref, inView } = useInView();
   const router = useRouter();
@@ -22,15 +43,18 @@ export default function MyFavorites() {
       setTextIndex((prevIndex) => (prevIndex + 1) % searchTexts.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, [searchTexts.length]);
+  }, []);
 
-  const { data, error, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery({
-    queryKey: ['/Card/new'],
-    queryFn: async ({ pageParam = 1 }) => {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card/new?page=${pageParam}&pageSize=${pageSize}&orderBy=createdAt&order=desc`);
-      if (!res.ok) throw new Error('网络请求失败');
-      return res.json();
-    },
+  // 优化查询函数
+  const queryFn = useCallback(async ({ pageParam = 1 }) => {
+    const res = await apiFetch(`/cards/new?page=${pageParam}&pageSize=${pageSize}&orderBy=createdAt&order=desc`);
+    if (!res.ok) throw new Error('网络请求失败');
+    return res.json();
+  }, [pageSize]);
+
+  const { data, error, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery<PageData>({
+    queryKey: ['/cards/new'],
+    queryFn,
     getNextPageParam: (lastPage) => lastPage.meta.hasMore ? lastPage.meta.page + 1 : undefined,
     staleTime: 5 * 60 * 1000,
   });
@@ -41,19 +65,28 @@ export default function MyFavorites() {
     }
   }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  // 优化滚动处理函数
+  const handleScroll = useCallback(() => {
+    if (window.scrollY > 350) {
+      setShowScrollTop(true);
+    } else {
+      setShowScrollTop(false);
+    }
+  }, []);
+
   // 监听滚动事件，控制返回顶部按钮的显示
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 350) {
-        setShowScrollTop(true);
-      } else {
-        setShowScrollTop(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [handleScroll]);
+
+  // 广场展示的是公开数据，删除操作交由详情页处理
+  const handleDelete = useCallback((_id: string) => {}, []);
+
+  // 优化搜索按钮点击
+  const handleSearchClick = useCallback(() => {
+    router.push('/home/semantic-search');
+  }, [router]);
 
   // 返回顶部并刷新数据
   const handleScrollTopAndRefresh = useCallback(() => {
@@ -71,11 +104,10 @@ export default function MyFavorites() {
     <div className="w-full h-auto md:p-10 p-2 relative" ref={containerRef}>
       <div className="flex justify-center mb-6" >
         <motion.button
-          onClick={() => router.push('/home/semantic-search')}
+          onClick={handleSearchClick}
           className="flex items-center gap-2 px-6 py-3 rounded-full bg-white dark:bg-gray-900/10 text-black dark:text-white border border-gray-200 dark:border-gray-700 shadow-md hover:shadow-lg transition-all duration-300"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.98 }}
-          
         >
 
           <Search className="w-4 h-4"  style={{'viewTransitionName':`sarch`}} />
@@ -97,7 +129,7 @@ export default function MyFavorites() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {data?.pages.map((page) =>
           page.data.map((meta, index) => (
-            <BookMark key={meta.id || index} meta={meta} onDelete={() => {}} />
+            <BookMark key={meta.id || index} meta={meta} onDelete={handleDelete} />
           ))
         )}
       </div>
@@ -127,4 +159,8 @@ export default function MyFavorites() {
       </AnimatePresence>
     </div>
   );
-}
+});
+
+MyFavorites.displayName = 'MyFavorites';
+
+export default MyFavorites;

@@ -1,51 +1,76 @@
 'use client'
-import { useState, useEffect, useCallback, use } from 'react';
+import { useState, useEffect, useCallback, memo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookMark } from '@/components/BookMark';
-import { ArrowLeftIcon, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
-// import router from 'next/router';
-// 本地缓存搜索结果，减少API调用
-const searchCache = new Map();
-const MAX_QUERY_LENGTH = 100; // 限制查询长度
+import { apiFetch } from "@/lib/api";
 
-const fetchSearchResults = async (searchTerm) => {
+// 类型定义
+interface SearchDocument {
+  id: string;
+  title: string;
+  url: string;
+  content: string;
+  tags?: string[];
+  image?: string;
+}
+
+interface SearchHit {
+  document: SearchDocument;
+  similarity_tag?: string;
+}
+
+interface SearchResult {
+  hits: SearchHit[];
+  found: number;
+  search_time_ms?: number;
+}
+
+// 本地缓存搜索结果，减少API调用（简单的 LRU：命中后重新插入，淘汰最久未使用的）
+const searchCache = new Map<string, SearchResult>();
+const MAX_QUERY_LENGTH = 100; // 限制查询长度
+const MAX_CACHE_SIZE = 50;
+
+const fetchSearchResults = async (searchTerm: string): Promise<SearchResult> => {
   if (!searchTerm) return { hits: [], found: 0 };
- 
+
   // 截断过长的查询
   const trimmedSearchTerm = searchTerm.slice(0, MAX_QUERY_LENGTH);
 
-  
   // 检查缓存中是否有结果
   const cacheKey = trimmedSearchTerm.toLowerCase().trim();
-  if (searchCache.has(cacheKey)) {
-    
-    return searchCache.get(cacheKey);
+  const cached = searchCache.get(cacheKey);
+  if (cached) {
+    // 命中后移到队尾，避免被优先淘汰
+    searchCache.delete(cacheKey);
+    searchCache.set(cacheKey, cached);
+    return cached;
   }
-  
+
   // 发起API请求
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_NESTJS_API_URL}/search/cards/semantic?query=${encodeURIComponent(trimmedSearchTerm)}`
+  const response = await apiFetch(
+    `/search/cards/semantic?query=${encodeURIComponent(trimmedSearchTerm)}`
   );
   if (!response.ok) throw new Error('搜索失败');
-  const data = await response.json();
-  
+  const data: SearchResult = await response.json();
+
   // 存入缓存
   searchCache.set(cacheKey, data);
-  
+
   // 限制缓存大小，防止内存泄漏
-  if (searchCache.size > 20) {
-    const firstKey = searchCache.keys().next().value;
-    searchCache.delete(firstKey);
+  if (searchCache.size > MAX_CACHE_SIZE) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey) searchCache.delete(oldestKey);
   }
-  
+
   return data;
 };
 
-function useDebounce(value, delay) {
+function useDebounce(value: string, delay: number): string {
   const [debouncedValue, setDebouncedValue] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedValue(value), delay);
@@ -54,7 +79,7 @@ function useDebounce(value, delay) {
   return debouncedValue;
 }
 
-function SearchComponent() {
+const SearchComponent = memo(() => {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const router = useRouter();
@@ -64,18 +89,32 @@ function SearchComponent() {
     queryFn: () => fetchSearchResults(debouncedSearchTerm),
     enabled: !!debouncedSearchTerm && debouncedSearchTerm.trim().length >= 2, // 至少2个字符才触发搜索
     staleTime: 5 * 60 * 1000, // 5分钟内不重新获取数据
-    cacheTime: 10 * 60 * 2000, // 10分钟内缓存数据
+    cacheTime: 10 * 60 * 1000, // 10分钟内缓存数据
   });
+
+  const hits = data?.hits ?? [];
+  const found = data?.found ?? 0;
+  const searchTime = data?.search_time_ms;
 
   // 清除输入框内容的处理函数
   const handleClearSearch = useCallback(() => {
     setSearchTerm('');
   }, []);
 
+  // 优化删除处理函数
+  const handleDelete = useCallback((_id: string) => {
+    // 搜索结果不是用户自己的数据，这里不做删除，仅保留回调以复用 BookMark 组件
+  }, []);
+
+  // 优化返回按钮处理
+  const handleGoBack = useCallback(() => {
+    router.back();
+  }, [router]);
+
   return (
     <div className="w-full h-auto md:p-10 p-4 relative">
       <div className="max-w-3xl mx-auto mb-8">
-       <h1 onClick={()=>{router.back()}} className="text-2xl font-semibold mb-6 text-center dark:text-gray-100">语义话搜索|网页书签</h1>
+       <h1 onClick={handleGoBack} className="text-2xl font-semibold mb-6 text-center dark:text-gray-100 cursor-pointer hover:text-blue-600 transition-colors">语义话搜索|网页书签</h1>
        
         <div className="relative">
           <div  className="flex items-center border dark:border-gray-700 rounded-full bg-white dark:bg-gray-900/10 px-4 py-2 shadow-sm focus-within:ring-2 
@@ -127,17 +166,17 @@ function SearchComponent() {
           </motion.div>
         )}
 
-        {error && (
+        {error ? (
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="max-w-3xl mx-auto p-4 bg-red-50 dark:bg-red-900/10 rounded-lg text-red-500 text-center"
           >
-            <p>搜索出错</p>
+            <p>搜索出错，请稍后重试</p>
           </motion.div>
-        )}
+        ) : null}
 
-        {!isLoading && !error && data?.hits?.length === 0 && debouncedSearchTerm && debouncedSearchTerm.length >= 2 && (
+        {!isLoading && !error && hits.length === 0 && debouncedSearchTerm && debouncedSearchTerm.length >= 2 && (
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -147,17 +186,17 @@ function SearchComponent() {
           </motion.div>
         )}
 
-        {!isLoading && !error && data?.hits?.length > 0 && (
+        {!isLoading && !error && hits.length > 0 && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="max-w-5xl mx-auto"
           >
             <div className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-              找到 {data.found} 个结果 (用时 {data.search_time_ms}ms)
+              找到 {found} 个结果{searchTime ? ` (用时 ${searchTime}ms)` : ''}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-              {data.hits.map((hit, index) => {
+              {hits.map((hit, index) => {
                 const meta = {
                   id: hit.document.id,
                   title: hit.document.title,
@@ -165,7 +204,9 @@ function SearchComponent() {
                   content: hit.document.content,
                   tags: hit.document.tags || [],
                   image: hit.document.image,
-                  createdAt: new Date().toISOString()
+                  UserFavoriteId: '',
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString()
                 };
                 
                 return (
@@ -185,7 +226,7 @@ function SearchComponent() {
                         </Badge>
                       </div>
                     )}
-                    <BookMark meta={meta} onDelete={() => {}} />
+                    <BookMark meta={meta} onDelete={handleDelete} />
                   </motion.div>
                 );
               })}
@@ -195,6 +236,8 @@ function SearchComponent() {
       </AnimatePresence>
     </div>
   );
-}
+});
+
+SearchComponent.displayName = 'SearchComponent';
 
 export default SearchComponent;

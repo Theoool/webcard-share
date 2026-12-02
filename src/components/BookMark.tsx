@@ -5,30 +5,50 @@ import { Favicon } from "favicon-stealer";
 import { motion, AnimatePresence } from "framer-motion";
 import { TrashIcon, LinkIcon, Copy, Bookmark, Maximize, Calendar } from "lucide-react";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useState, useCallback, memo } from "react";
 import { ComboboxDemo } from "./combobox";
 import { Badge } from "./ui/badge";
 import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 
-export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, container = true }) => {
-  const [expandedId, setExpandedId] = useState(null);
+interface CardMeta {
+  id: string;
+  title: string;
+  url: string;
+  content: string;
+  tags: string[];
+  image?: string;
+  UserFavoriteId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface BookMarkProps {
+  meta: CardMeta;
+  bol?: boolean;
+  onDelete: (id: string) => void;
+  matchesbol?: boolean;
+  container?: boolean;
+}
+
+export const BookMark = memo(({ meta, bol = true, onDelete, matchesbol = true, container = true }: BookMarkProps) => {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const router = useRouter();
   const { Delete } = useBox();
   const [show, setShow] = useState(false);
   const { data: session } = useSession();
-  const [ID, setID] = useState(meta.UserFavoriteId);
+  const [ID, setID] = useState<string>(meta.UserFavoriteId ?? '');
   
-  const setIdFirst = (id) => {
+  const setIdFirst = useCallback((id: string) => {
     setID(id);
-  };
+  }, []);
 
   const { matches } = useMediaQueries({
     screen: 'screen',
     width: '(max-width: 768px)'
   });
 
-  const updateCard = async () => {
-    meta.UserFavoriteId = ID;
+  const updateCard = useCallback(async () => {
     let data;
     
     if (!session) {
@@ -40,13 +60,13 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
     }
     
     if (bol) {
-      data = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card/updata/${meta.id}`, {
+      data = await apiFetch(`/cards/updata/${meta.id}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${session?.accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify( {
+        // 不要直接修改 props，构造新对象提交
+        body: JSON.stringify({
           id: meta.id,
           title: meta.title,
           content:meta.content,
@@ -60,13 +80,12 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
       }),
       });
     } else {
-      data = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card`, {
+      data = await apiFetch(`/Card`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${session?.accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({meta}),
+        body: JSON.stringify({ meta: { ...meta, UserFavoriteId: ID } }),
       });
     }
 
@@ -81,9 +100,9 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
         description: 'Card updated successfully!',
       });
     }
-  };
+  }, [meta, ID, session, bol]);
 
-  const deleteCard = async () => {
+  const deleteCard = useCallback(async () => {
     if (!session) {
       toast({
         title: '未登录',
@@ -92,10 +111,9 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
       return false;
     }
     
-    const data = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/Card/delete/${meta.id}`, {
+    const data = await apiFetch(`/cards/delete/${meta.id}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${session?.accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(meta),
@@ -114,10 +132,10 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
       title: '删除成功',
       description: '卡片已经被扔掉了!',
     });
-  };
+  }, [meta, session, onDelete]);
 
   // 复制卡片信息到剪贴板
-  const copyCardInfo = () => {
+  const copyCardInfo = useCallback(() => {
     const metaString = JSON.stringify(meta, null, 2);
     navigator.clipboard.writeText(metaString).then(() => {
       toast({
@@ -131,15 +149,15 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
         variant: "destructive"
       });
     });
-  };
+  }, [meta]);
 
   // 卡片展开/收起处理
-  const toggleExpand = () => {
+  const toggleExpand = useCallback(() => {
     if (!Delete) {
       setShow(true);
       setExpandedId(expandedId === meta.id ? null : meta.id);
     }
-  };
+  }, [Delete, expandedId, meta.id]);
 
   return (
     <motion.div
@@ -279,9 +297,22 @@ export const BookMark = ({ meta, bol = true, onDelete, matchesbol = true, contai
       )}
     </motion.div>
   );
-};
+});
 
-const CardContent = ({ meta, session, ID, setIdFirst, updateCard, copyCardInfo, router, showImage = false }) => {
+BookMark.displayName = 'BookMark';
+
+interface CardContentProps {
+  meta: CardMeta;
+  session: any;
+  ID: string;
+  setIdFirst: (id: string) => void;
+  updateCard: () => void;
+  copyCardInfo: () => void;
+  router: any;
+  showImage?: boolean;
+}
+
+const CardContent = memo(({ meta, session, ID, setIdFirst, updateCard, copyCardInfo, router, showImage = false }: CardContentProps) => {
   return (
     <div className="space-y-3">
       {showImage && meta.image && (
@@ -324,7 +355,7 @@ const CardContent = ({ meta, session, ID, setIdFirst, updateCard, copyCardInfo, 
       
       <div className="flex items-center text-xs text-gray-500 dark:text-gray-400">
         <Calendar className="w-3.5 h-3.5 mr-1" />
-        {meta.createdAt.split('T')[0]}
+        {meta.createdAt ? meta.createdAt.split('T')[0] : ''}
       </div>
       
       <div className="flex gap-3 items-center pt-1">
@@ -374,4 +405,6 @@ const CardContent = ({ meta, session, ID, setIdFirst, updateCard, copyCardInfo, 
       </div>
     </div>
   );
-};
+});
+
+CardContent.displayName = 'CardContent';

@@ -46,9 +46,10 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
       url: `https://www.theooo.xyz/markboxs/${favoriteId}`,
       images: [
         {
-          url: '/og-image.png',
-          width: 1200,
-          height: 630,
+          // public/ 下原来没有 og-image.png，分享预览会是空白图
+          url: '/THEO.png',
+          width: 2794,
+          height: 1580,
           alt: title,
         },
       ],
@@ -57,7 +58,7 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
       card: 'summary_large_image',
       title: title,
       description: description,
-      images: ['/og-image.png'],
+      images: ['/THEO.png'],
     },
   };
 }

@@ -5,7 +5,7 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {queryClient} from '@/lib/queryClient'
 import { Favicon } from 'favicon-stealer';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LinkIcon, UserIcon, BookmarkIcon, ExternalLinkIcon, CalendarIcon } from 'lucide-react';
+import {  BookmarkIcon, ExternalLinkIcon, CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -38,7 +38,7 @@ function ModalContent() {
   const slug = params?.slug;
 
   const { data: meta, error, isLoading } = useQuery<CardData>({
-    queryKey: [`/Card/GetOneCard/${slug}`],
+    queryKey: [`/cards/one/${slug}`],
     staleTime: 5 * 60 * 1000,
   });
 

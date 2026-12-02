@@ -2,11 +2,12 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Home } from 'lucide-react'
+import { memo } from 'react'
 
-export default function NotFound() {
+const NotFound = memo(() => {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f8f9fa] dark:bg-[#0a0a0a] p-4 relative overflow-hidden">
-      {/* 对角线分割线 */}
+     
       <div className="absolute inset-0 z-0">
         <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
           <motion.path
@@ -131,4 +132,8 @@ export default function NotFound() {
       </motion.div>
     </div>
   )
-}
+})
+
+NotFound.displayName = 'NotFound';
+
+export default NotFound

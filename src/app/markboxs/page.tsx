@@ -1,22 +1,34 @@
 'use client'
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
-// import second from 'r'
-import { useState } from 'react';
+import { useState, useCallback, memo } from 'react';
 
 import MarkBooksBox from '@/components/MarkBooksBox';
 import HeaderBox from '@/components/boxheader';
 
+// 类型定义
+interface UserFavorite {
+  id: string;
+  title: string;
+  isPublic: boolean;
+  card: any[];
+  primaryUser: any;
+}
 
-export default function MyFavorites() {
+const MyFavorites = memo(() => {
   const { data: session } = useSession();
-  const { data, error, isLoading } = useQuery<any>({
+  const { data, error, isLoading } = useQuery<UserFavorite[]>({
     queryKey: ['/UserFavorites/getuserall'],
     staleTime: 5 * 60 * 1000,
     enabled: !!session,
   });
-  const [expandedId, setExpandedId] = useState(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // 优化点击处理函数
+  const handleItemClick = useCallback((id: string) => {
+    setExpandedId(expandedId === id ? null : id);
+  }, [expandedId]);
   if (isLoading) return <div className="w-full h-auto p-10">加载中...</div>;
   if (error) return <div className="w-full h-auto p-10">错误: {JSON.stringify(error)}</div>;
   return (
@@ -30,7 +42,7 @@ export default function MyFavorites() {
             <motion.div
             style={{'viewTransitionName':`${meta.id}`}}
             key={meta.id}
-            onClick={() => setExpandedId(expandedId === meta.id ? null : meta.id)}
+            onClick={() => handleItemClick(meta.id)}
             whileHover={{ scale: 1.03 }}
             transition={{ duration: 0.2 }}
           > 
@@ -44,4 +56,8 @@ export default function MyFavorites() {
     </div>
     </div>
   );
-}
+});
+
+MyFavorites.displayName = 'MyFavorites';
+
+export default MyFavorites;

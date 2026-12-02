@@ -8,6 +8,18 @@ import { BookMark } from '@/components/BookMark';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
+interface Card {
+  id: string;
+  title: string;
+  url: string;
+  content: string;
+  tags: string[];
+  image?: string;
+  UserFavoriteId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 export default function MyFavorites() {
   const { data: session } = useSession();
@@ -16,7 +28,7 @@ export default function MyFavorites() {
     staleTime: 5 * 60 * 1000,
     enabled: !!session,
   });
-  const [cards, setCards] = useState<any>([]);
+  const [cards, setCards] = useState<Card[]>([]);
   
 
   useEffect(() => {
@@ -28,7 +40,7 @@ export default function MyFavorites() {
   }, [data]);
  
 
-  const handleDelete = (id) => {
+  const handleDelete = (id: string) => {
     setCards(cards.filter(card => card.id !== id));
   };
   if (!session) {

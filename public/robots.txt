@@ -1,0 +1,12 @@
+# 允许所有搜索引擎爬虫访问所有内容
+User-agent: *
+Disallow: 
+
+# 禁止爬虫访问后台管理路径
+# Disallow: /admin/
+
+# 禁止爬虫访问临时文件
+# Disallow: /tmp/
+
+# 指定网站地图位置（需要替换为实际sitemap地址）
+# Sitemap: https://yourdomain.com/sitemap.xml

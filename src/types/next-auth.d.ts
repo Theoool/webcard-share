@@ -4,7 +4,7 @@ declare module "next-auth" {
    * 扩展 Session 类型
    */
   interface Session {
-    accessToken?: string; // 你的自定义属性
+    // accessToken 只在服务端 JWT 中使用，不再挂到客户端 session 上
     provider?:any
     refreshToken?:any
   }

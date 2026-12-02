@@ -66,11 +66,15 @@ export  const authOptions: NextAuthOptions = {
         // Note, that `session` can be any arbitrary object, remember to validate it!
         token.name = session.name
       }
+      // 前端刷新 token 后通过 session update 把新的 accessToken 写回 JWT
+      if (trigger === "update" && typeof session?.accessToken === 'string') {
+        token.accessToken = session.accessToken
+      }
       return token;
     },
     async session({ session, token ,trigger,newSession}:{session:Session,token:any,trigger?:string,newSession?:any}) {
       session.provider = token.provider
-      session.accessToken = token.accessToken;
+      // 不再把 accessToken 暴露给浏览器：/api/proxy 会在服务端从 JWT 中取用
       session.refreshToken = token.refreshToken;
       if (trigger === "update" && newSession?.name) {
         // You can update the session in the database if it's not already updated.
@@ -111,9 +115,9 @@ export  const authOptions: NextAuthOptions = {
           
           clearTimeout(timeoutId);
           if (!loginRes.ok) {
-              const errorData = await loginRes.json();
-           
-              throw new Error('登录失败',errorData.message);
+              const errorData = await loginRes.json().catch(() => ({}));
+              // Error 只接受一个 message 参数，之前把后端提示丢掉了
+              throw new Error(errorData?.message || '登录失败，请检查邮箱和验证码');
           }else{
             
           const {user,accessToken,refreshToken} = await loginRes.json();
@@ -158,7 +162,7 @@ export  const authOptions: NextAuthOptions = {
     // verifyRequest: '/login/EmailVerification',
    },
 
-  debug:true,
+  debug: process.env.NODE_ENV === 'development',
 }
 
 export default NextAuth(authOptions)

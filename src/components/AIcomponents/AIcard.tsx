@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback, memo } from "react";
 import { Skeleton } from "../ui/skeleton";
 import Card from "../card";
 import { getCardProps, getNomCardProps } from "@/lib/card/router";
@@ -30,40 +30,41 @@ const useDebounce = (value: string, delay: number) => {
   return debouncedValue;
 };
 
-const Aicard = ({ url, AI = true }: SeoParserProps) => {
+const Aicard = memo(({ url, AI = true }: SeoParserProps) => {
   const { model, apikey, BaseURl } = useSettingsModleStore();
   const debouncedUrl = useDebounce(url, 500); // 500ms 防抖
 
-  // 使用 React Query 管理请求状态和缓存
-  const { data, isLoading, error } = useQuery(
-    ["cardData", debouncedUrl, AI, model, apikey, BaseURl],
-    async () => {
-      if (!debouncedUrl) return null;
-      const response = AI
-        ? await getCardProps(debouncedUrl, { model, apikey, BaseURl })
-        : await getNomCardProps(debouncedUrl, { model, apikey, BaseURl });
-      if (!response.success) {
-        throw new Error(`请求失败: ${response.error}`);
-      }
-      if (!response.data) {
-        throw new Error("返回数据格式错误");
-      }
-
-      toast({
-        title: "创建成功了呀",
-        description: "卡片信息已生成",
-        duration: 2000,
-      });
-
-      return response.data;
-    },
-    {
-      enabled: !!debouncedUrl,
-      staleTime: 5 * 60 * 1000, // 5分钟内不重新请求
-      cacheTime: 30 * 60 * 1000, // 缓存30分钟
-      retry: 2, // 失败重试2次
+  // 使用 useCallback 优化查询函数
+  const queryFn = useCallback(async () => {
+    if (!debouncedUrl) return null;
+    const response = AI
+      ? await getCardProps(debouncedUrl, { model, apikey, BaseURl })
+      : await getNomCardProps(debouncedUrl, { model, apikey, BaseURl });
+    if (!response.success) {
+      throw new Error(`请求失败: ${response.error}`);
     }
-  );
+    if (!response.data) {
+      throw new Error("返回数据格式错误");
+    }
+
+    toast({
+      title: "创建成功了呀",
+      description: "卡片信息已生成",
+      duration: 2000,
+    });
+
+    return response.data;
+  }, [debouncedUrl, AI, model, apikey, BaseURl]);
+
+  // 使用 React Query 管理请求状态和缓存（v4 只支持对象写法，原来的三参数写法在 v4 下会直接报错）
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["cardData", debouncedUrl, AI, model, apikey, BaseURl],
+    queryFn,
+    enabled: !!debouncedUrl,
+    staleTime: 5 * 60 * 1000, // 5分钟内不重新请求
+    cacheTime: 30 * 60 * 1000, // 缓存30分钟
+    retry: 2, // 失败重试2次
+  });
 
   return (
     <div className="h-full overflow-hidden">
@@ -86,6 +87,8 @@ const Aicard = ({ url, AI = true }: SeoParserProps) => {
       </div>
     </div>
   );
-};
+})
+
+Aicard.displayName = 'Aicard';
 
 export default Aicard;

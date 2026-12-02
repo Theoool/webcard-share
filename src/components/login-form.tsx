@@ -1,5 +1,6 @@
 'use client'
 import { cn } from "@/lib/utils"
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -33,7 +34,7 @@ export function LoginForm({
   const SendEmail = async ({email}) => {
     try {
       setNetworkError(false)
-      const result = await fetch(`${process.env.NEXT_PUBLIC_NESTJS_API_URL}/auth/send-verification`, {
+      const result = await apiFetch(`/auth/send-verification`, {
         method: 'POST',
         headers:{
           'Content-Type': 'application/json',
